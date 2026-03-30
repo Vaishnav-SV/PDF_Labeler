@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automated Student PDF Manager</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Libraries -->
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <script src="https://unpkg.com/@pdf-lib/fontkit@0.0.4/dist/fontkit.umd.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                <h1>PDF<span>Labeler</span></h1>
+            </div>
+            <p class="subtitle">Automated Student Document Management</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard">
+            <!-- Left Column: Controls -->
+            <div class="panel-group left-panel">
+                
+                <!-- Teacher Profile Section -->
+                <section class="card profile-card" id="profileCard">
+                    <div class="card-header-toggle" id="toggleProfile" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;">
+                        <h2 style="margin-bottom: 0;">Teacher Profile</h2>
+                        <span id="profileChevron" style="transition: transform 0.3s; transform: rotate(0deg);">&#9662;</span>
+                    </div>
+                    <div id="profileBody" style="display: none; height: 0; overflow: hidden; transition: all 0.3s ease; border-top: 1px solid var(--border-color); margin-top: 1rem; padding-top: 1rem;">
+                        <div class="form-group">
+                            <label for="teacherWhatsapp">Your WhatsApp Number (For Syncing)</label>
+                            <input type="text" id="teacherWhatsapp" placeholder="e.g. 919876543210" value="">
+                            <p class="helper-text" style="margin-top: 4px; font-size: 0.8rem;">Required for the Self-Registration QR to work.</p>
+                        </div>
+
+                        <!-- Moved QR Code Here -->
+                        <div id="qrPlaceholder" class="qr-container" style="margin-top: 1.5rem;">
+                            <div class="empty-state" style="padding: 1.5rem;">
+                                <p style="font-size: 0.85rem;">Enter Your WhatsApp No. above to generate the Registration QR.</p>
+                            </div>
+                        </div>
+                        <div class="registration-actions" id="regActions" style="display: none; flex-direction: column; gap: 1rem; margin-top: 1rem;">
+                             <p class="helper-text">Students scan this to send their details via WhatsApp.</p>
+                             <button class="btn btn-secondary" id="openTeacherQrBtn">Show Full QR</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PDF Upload Section -->
+                <section class="card upload-card">
+                    <h2>Base PDF Template</h2>
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="pdfInput" accept="application/pdf" hidden>
+                        <i class="upload-icon">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        </i>
+                        <p>Drag & Drop your base PDF here</p>
+                        <span class="upload-or">or</span>
+                        <button class="btn btn-outline" onclick="document.getElementById('pdfInput').click()">Browse Files</button>
+                    </div>
+                    <div id="fileStatus" class="file-status hidden">
+                        <span class="status-icon success-icon">✓</span>
+                        <span id="fileNameDisplay">document.pdf</span>
+                        <button class="btn-icon text-danger" id="removePdfBtn">&times;</button>
+                    </div>
+                </section>
+
+                <!-- Student Form Section -->
+                <section class="card form-card">
+                    <h2 id="formTitle">Add Student</h2>
+                    <form id="studentForm">
+                        <input type="hidden" id="editStudentId">
+                        <div class="form-group">
+                            <label for="studentName">Full Name</label>
+                            <input type="text" id="studentName" required placeholder="e.g. John Doe">
+                        </div>
+                        <div class="row">
+                            <div class="form-group half">
+                                <label for="rollNumber">Roll / ID Number</label>
+                                <input type="text" id="rollNumber" required placeholder="e.g. 101">
+                            </div>
+                            <div class="form-group half">
+                                <label for="whatsappNumber">WhatsApp Number (e.g. 91...)</label>
+                                <input type="text" id="whatsappNumber" placeholder="e.g. 919876543210">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group half" style="display: flex; align-items: flex-end;">
+                                <button type="button" class="btn btn-outline" id="generatePasswordsBtn" style="width: 100%; height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                    <span style="font-size: 1.2rem;">&#x21bb;</span> Regenerate Passwords
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group half">
+                                <label for="openPassword">Open Password (View)</label>
+                                <input type="text" id="openPassword" required readonly placeholder="Auto-generated" style="font-family: monospace;">
+                            </div>
+                            <div class="form-group half">
+                                <label for="permissionPassword">Permission Password (Edit)</label>
+                                <input type="text" id="permissionPassword" required readonly placeholder="Auto-generated" style="font-family: monospace;">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="saveStudentBtn">Add Student</button>
+                            <button type="button" class="btn btn-secondary hidden" id="cancelEditBtn">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- Right Column: Data Table -->
+            <div class="panel-group right-panel">
+                <section class="card table-card full-height">
+                    <div class="card-header">
+                        <h2>Student Roster</h2>
+                        <div class="table-actions">
+                            <button class="btn btn-sm btn-primary" id="magicSyncBtn" title="Auto-Add students from copied WhatsApp message">✨ Magic Sync</button>
+                            <span class="badge" id="studentCount">0 Students</span>
+                            <button class="btn-icon text-danger" id="deleteAllBtn">Clear All</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="studentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Roll No.</th>
+                                    <th>Name</th>
+                                    <th>WhatsApp</th>
+                                    <th>Passwords (Open / Perm)</th>
+                                    <th>Status</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <!-- Dynamic Content -->
+                            </tbody>
+                        </table>
+                        <div id="emptyState" class="empty-state">
+                            <div class="empty-icon">👥</div>
+                            <p>No students added yet.</p>
+                            <p class="empty-sub">Add students using the form to see them here.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+        
+        <!-- Toast Notification -->
+        <div id="toast" class="toast"></div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Created by <span>Vaishnav SV</span></p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
